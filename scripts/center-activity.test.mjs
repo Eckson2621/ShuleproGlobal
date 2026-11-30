@@ -65,9 +65,13 @@ test("reporting is non-blocking when Center is unavailable and does not log the 
   assert.equal(JSON.stringify(warnings).includes("fake-source-access-token"), false);
 });
 
-test("registration and login reports are wired to successful auth flows", async () => {
+test("registration and login reports are wired to their own successful auth flows", async () => {
   const source = await readFile(new URL("../index.html", import.meta.url), "utf8");
-  assert.ok(source.includes("reportEamActivity('register'"), "registration must be reported after successful signup");
-  assert.ok(source.includes("reportEamActivity('login'"), "login must be reported after successful sign-in");
-  
+  const registerFlow = source.match(/async function register\(\)\s*\{[\\s\\S]*?\n\}/);
+  const loginFlow = source.match(/async function login\(\)\s*\{[\\s\\S]*?\n\}/);
+  assert.ok(registerFlow, "registration flow must exist");
+  assert.ok(loginFlow, "login flow must exist");
+  assert.match(registerFlow[0], /reportEamActivity\('register'/, "successful signup with a session must report register");
+  assert.match(loginFlow[0], /reportEamActivity\('login'/, "successful sign-in must report login");
+  assert.doesNotMatch(loginFlow[0], /reportEamActivity\('register'/, "login must never create a false registration event");
 });
