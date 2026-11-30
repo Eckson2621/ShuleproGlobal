@@ -1,13 +1,14 @@
 name: PWA update flow checks
+
 on:
   push:
-    branches:
-      - feature/manual-user-approved-updates-20261127
+    branches: [main]
   pull_request:
-    branches:
-      - main
+    branches: [main]
+
 permissions:
   contents: read
+
 jobs:
   validate:
     runs-on: ubuntu-latest
