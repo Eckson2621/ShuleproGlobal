@@ -4,7 +4,7 @@ import vm from "node:vm";
 import { readFile } from "node:fs/promises";
 
 const APP_NAME = "ShulePro";
-const CENTER_ENDPOINT = "https://pzgnnjwmwylkmikcxwmf.supabase.co/functions/v1/feedback-center";
+const CENTER_ENDPOINT = "https://center.eckson.workers.dev/api/events";
 
 async function loadReporter(source) {
   const match = source.match(/async function reportEamActivity\(eventType,accessToken\)\s*\{[\s\S]*?\n\}/);
@@ -13,7 +13,6 @@ async function loadReporter(source) {
   const warnings = [];
   const context = {
     EAM_ACTIVITY_ENDPOINT: CENTER_ENDPOINT,
-    EAM_ACTIVITY_KEY: "test-publishable-key",
     fetch: async (url, options) => { calls.push({ url, options }); return { ok: true, status: 200 }; },
     console: { warn: (...args) => warnings.push(args) },
     JSON,
@@ -33,11 +32,9 @@ test("Center reporter sends a bearer-authenticated, scoped event without putting
     assert.equal(call.url, CENTER_ENDPOINT);
     assert.equal(call.options.method, "POST");
     assert.equal(call.options.headers.Authorization, "Bearer fake-source-access-token");
-    assert.ok(call.options.headers.apikey);
     const body = JSON.parse(call.options.body);
     assert.deepEqual(body, {
-      action: "system_activity_ingest",
-      app_name: APP_NAME,
+      system_id: APP_NAME,
       event_type: body.event_type,
     });
     assert.ok(["register", "login"].includes(body.event_type));
