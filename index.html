@@ -188,6 +188,13 @@ html[dir="rtl"] body{text-align:right}html[dir="rtl"] th,html[dir="rtl"] td{text
 // Supabase project configuration
 const SUPABASE_URL = "https://btrxhcfhnriekwsazvnc.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_bom_7JYZ54SJy869vpnT8g_EZhcHZDg";
+
+const EAM_ACTIVITY_ENDPOINT="https://center.eckson.workers.dev/api/events";
+async function reportEamActivity(eventType,accessToken){
+ if(!accessToken)return;
+ try{await fetch(EAM_ACTIVITY_ENDPOINT,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+accessToken},body:JSON.stringify({system_id:"ShulePro",event_type:eventType})});}catch(error){console.warn("EAM Center activity report failed",error);}
+}
+
 const db = window.supabase?.createClient ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
   auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}
 }) : null;
@@ -281,6 +288,7 @@ async function register(){
   }
   localStorage.setItem('shulepro_pending_registration',JSON.stringify(pending));
   if(data.session){
+   void reportEamActivity('register',data.session.access_token);
    try{await completePendingRegistration();}catch(setupError){
     showAuth('login');el('loginEmail').value=email;el('loginPass').value='';
     message('loginMsg','Your account was created, but school setup is not complete yet. Sign in again to finish setup: '+setupError.message,'err');
@@ -320,6 +328,8 @@ async function login(){
  message('loginMsg','Signing in...','info');
  try{
   const {data,error}=await db.auth.signInWithPassword({email,password});if(error)throw error;
+  void reportEamActivity('login',data.session?.access_token);
+  if(data.user?.user_metadata?.shulepro_registration)void reportEamActivity('register',data.session?.access_token);
   try{await completePendingRegistration()}catch(e){
    await db.auth.signOut();
    throw new Error('Email sign-in succeeded, but school registration could not be completed: '+e.message+'. Check your email confirmation and try signing in again.');
