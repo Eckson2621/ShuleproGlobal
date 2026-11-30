@@ -67,8 +67,8 @@ test("reporting is non-blocking when Center is unavailable and does not log the 
 
 test("registration and login reports are wired to their own successful auth flows", async () => {
   const source = await readFile(new URL("../index.html", import.meta.url), "utf8");
-  const registerFlow = source.match(/async function register\(\)\s*\{[\\s\\S]*?\n\}/);
-  const loginFlow = source.match(/async function login\(\)\s*\{[\\s\\S]*?\n\}/);
+  const registerFlow = source.match(/async function register\(\)\s*\{[\s\S]*?\n\}/);
+  const loginFlow = source.match(/async function login\(\)\s*\{[\s\S]*?\n\}/);
   assert.ok(registerFlow, "registration flow must exist");
   assert.ok(loginFlow, "login flow must exist");
   assert.match(registerFlow[0], /reportEamActivity\('register'/, "successful signup with a session must report register");
