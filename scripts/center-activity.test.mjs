@@ -23,7 +23,7 @@ async function loadReporter(source) {
 
 test("Center reporter sends a bearer-authenticated, scoped event without putting the token in the body", async () => {
   const source = await readFile(new URL("../index.html", import.meta.url), "utf8");
-  assert.ok(source.includes(`app_name:"${APP_NAME}"`), "exact allowlisted system name must be sent");
+  assert.ok(source.includes(`system_id:"${APP_NAME}"`), "exact pilot system ID must be sent");
   const { reporter, calls } = await loadReporter(source);
   await reporter("register", "fake-source-access-token");
   await reporter("login", "fake-source-access-token");
@@ -51,7 +51,6 @@ test("reporting is non-blocking when Center is unavailable and does not log the 
   const warnings = [];
   const context = {
     EAM_ACTIVITY_ENDPOINT: CENTER_ENDPOINT,
-    EAM_ACTIVITY_KEY: "test-publishable-key",
     fetch: async () => { throw new Error("offline"); },
     console: { warn: (...args) => warnings.push(args) },
     JSON,
