@@ -73,5 +73,5 @@ test("registration and login reports are wired to their own successful auth flow
   assert.ok(loginFlow, "login flow must exist");
   assert.match(registerFlow[0], /reportEamActivity\('register'/, "successful signup with a session must report register");
   assert.match(loginFlow[0], /reportEamActivity\('login'/, "successful sign-in must report login");
-  assert.doesNotMatch(loginFlow[0], /reportEamActivity\('register'/, "login must never create a false registration event");
+  assert.match(loginFlow[0], /if\s*\(data\.user\?\.user_metadata\?\.shulepro_registration\)\s*void reportEamActivity\('register'/, "email-confirmed signup must be reported on its first successful login only when registration metadata is pending");
 });
