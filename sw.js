@@ -1,5 +1,5 @@
 /* Per-device, user-approved PWA version pinning. Bump CACHE_NAME for every release. */
-const CACHE_NAME="eam-pwa-shell-v6",CACHE_PREFIX="eam-pwa-shell-",CORE_FILES=["/","/index.html","/manifest.webmanifest","/icons/icon.svg","/icons/logo.svg","/pwa-install.js","/feedback-center.js","/modules.js"];
+const CACHE_NAME="eam-pwa-shell-v7",CACHE_PREFIX="eam-pwa-shell-",CORE_FILES=["/","/index.html","/manifest.webmanifest","/icons/icon.svg","/icons/logo.svg","/pwa-install.js","/feedback-center.js","/modules.js"];
 const DB_NAME="eam-pwa-version-control",DB_STORE="settings",DB_KEY="selectedCache";let pinnedCachePromise=null;
 function cacheVersion(name){
  const match=name.match(/-v(\d+)$/i);

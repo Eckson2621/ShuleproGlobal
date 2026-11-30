@@ -71,3 +71,12 @@ test("registration and login reports are wired to their own successful auth flow
   assert.match(loginFlow[0], /reportEamActivity\('login'/, "successful sign-in must report login");
   assert.match(loginFlow[0], /if\s*\(data\.user\?\.user_metadata\?\.shulepro_registration\)\s*void reportEamActivity\('register'/, "email-confirmed signup must be reported on its first successful login only when registration metadata is pending");
 });
+
+test("Center activity endpoint is allowed by CSP and the user-approved PWA shell gets a new version", async () => {
+  const headers = await readFile(new URL("../_headers", import.meta.url), "utf8");
+  const serviceWorker = await readFile(new URL("../sw.js", import.meta.url), "utf8");
+  assert.match(headers, /connect-src[^;]*https:\/\/center\.eckson\.workers\.dev/);
+  assert.match(serviceWorker, /CACHE_NAME="eam-pwa-shell-v7"/);
+  assert.match(serviceWorker, /APPROVE_UPDATE/);
+  assert.match(serviceWorker, /ROLLBACK_TO_PREVIOUS/);
+});
