@@ -1,23 +1,48 @@
 name: Deploy ShulePro to Cloudflare Workers
 
 on:
-  workflow_dispatch:
+  push:
+    branches: [main]
 
 permissions:
   contents: read
 
+concurrency:
+  group: shulepro-cloudflare-production
+  cancel-in-progress: false
+
 jobs:
-  deploy:
+  validate:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
-
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: "22"
+      - name: Run integration and school-context tests
+        run: |
+          set -euo pipefail
+          node --test scripts/center-activity.test.mjs school-id-guard.test.mjs
+      - name: Check JavaScript syntax
+        run: |
+          set -euo pipefail
+          node --check modules.js
+          node --check feedback-center.js
+          node --check pwa-install.js
+          node --check sw.js
 
+  deploy:
+    needs: validate
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
       - name: Prepare the complete static application
         run: |
           set -euo pipefail
@@ -31,7 +56,6 @@ jobs:
           test -s dist/manifest.webmanifest
           test -s dist/sw.js
           test -s dist/pwa-install.js
-
       - name: Deploy to Cloudflare Workers
         uses: cloudflare/wrangler-action@v3
         with:
@@ -39,3 +63,18 @@ jobs:
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           wranglerVersion: "4"
           command: deploy
+      - name: Verify deployed ShulePro and Center reporter
+        shell: bash
+        run: |
+          set -euo pipefail
+          url="https://shuleproglobal1.eckson.workers.dev/"
+          for attempt in $(seq 1 12); do
+            if curl --silent --show-error --fail "$url" -o /tmp/shulepro-live.html && grep -Fq 'https://center.eckson.workers.dev/api/events' /tmp/shulepro-live.html; then
+              echo "ShulePro deployment and Center reporter verified."
+              exit 0
+            fi
+            echo "Waiting for deployed Worker to publish the reporter ($attempt/12)"
+            sleep 10
+          done
+          echo "Deployment completed but live reporter verification failed."
+          exit 1
