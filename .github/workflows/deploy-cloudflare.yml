@@ -23,10 +23,11 @@ jobs:
           set -euo pipefail
           rm -rf dist
           mkdir -p dist/icons
-          cp index.html modules.js manifest.webmanifest sw.js pwa-install.js _headers _redirects dist/
+          cp index.html modules.js feedback-center.js manifest.webmanifest sw.js pwa-install.js _headers _redirects dist/
           cp icons/icon.svg icons/logo.svg dist/icons/
           test -s dist/index.html
           test -s dist/modules.js
+          test -s dist/feedback-center.js
           test -s dist/manifest.webmanifest
           test -s dist/sw.js
           test -s dist/pwa-install.js
