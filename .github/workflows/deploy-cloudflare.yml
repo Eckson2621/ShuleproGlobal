@@ -2,6 +2,9 @@ name: Deploy ShulePro to Cloudflare Workers
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - "deploy/shulepro-center-pilot-20261130"
 
 permissions:
   contents: read
