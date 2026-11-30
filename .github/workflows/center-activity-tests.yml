@@ -1,11 +1,10 @@
 name: Center activity integration tests
 
 on:
+  push:
+    branches: [main]
   pull_request:
     branches: [main]
-  push:
-    branches:
-      - feature/center-activity-20261129
 
 permissions:
   contents: read
