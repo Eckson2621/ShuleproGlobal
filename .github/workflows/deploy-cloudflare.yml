@@ -38,6 +38,24 @@ jobs:
           node --check feedback-center.js
           node --check pwa-install.js
           node --check sw.js
+      - name: Prepare Cloudflare preview assets without the conflicting redirect rule
+        run: |
+          set -euo pipefail
+          rm -rf dist
+          mkdir -p dist/icons
+          cp index.html modules.js feedback-center.js manifest.webmanifest sw.js pwa-install.js _headers dist/
+          cp icons/icon.svg icons/logo.svg dist/icons/
+          test -s dist/index.html
+          test -s dist/modules.js
+          test -s dist/feedback-center.js
+          test -s dist/manifest.webmanifest
+          test -s dist/sw.js
+          test -s dist/pwa-install.js
+          test ! -e dist/_redirects
+      - name: Validate Wrangler asset configuration without deploying
+        env:
+          CLOUDFLARE_ACCOUNT_ID: "00000000000000000000000000000000"
+        run: npx --yes wrangler@4 deploy --dry-run
       - name: Verify production deployment is manual-only and gated
         shell: bash
         run: |
@@ -49,7 +67,7 @@ jobs:
           grep -q 'environment: production' "$DEPLOY_FILE"
 
   deploy:
-    if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.confirm_production == 'DEPLOY' }}
+    if: \${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.confirm_production == 'DEPLOY' }}
     needs: validate
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -63,7 +81,7 @@ jobs:
           node-version: "22"
       - name: Require explicit production approval
         env:
-          CONFIRM_PRODUCTION: ${{ inputs.confirm_production }}
+          CONFIRM_PRODUCTION: \${{ inputs.confirm_production }}
         shell: bash
         run: |
           test "$CONFIRM_PRODUCTION" = "DEPLOY" || { echo "::error::Type DEPLOY to authorize this production deployment."; exit 1; }
@@ -72,7 +90,7 @@ jobs:
           set -euo pipefail
           rm -rf dist
           mkdir -p dist/icons
-          cp index.html modules.js feedback-center.js manifest.webmanifest sw.js pwa-install.js _headers _redirects dist/
+          cp index.html modules.js feedback-center.js manifest.webmanifest sw.js pwa-install.js _headers dist/
           cp icons/icon.svg icons/logo.svg dist/icons/
           test -s dist/index.html
           test -s dist/modules.js
@@ -80,11 +98,12 @@ jobs:
           test -s dist/manifest.webmanifest
           test -s dist/sw.js
           test -s dist/pwa-install.js
+          test ! -e dist/_redirects
       - name: Confirm Cloudflare credentials are available
         shell: bash
         env:
-          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN || secrets.CF_API_TOKEN }}
-          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID || secrets.CF_ACCOUNT_ID }}
+          CF_TOKEN: \${{ secrets.CLOUDFLARE_API_TOKEN || secrets.CF_API_TOKEN }}
+          CF_ACCOUNT: \${{ secrets.CLOUDFLARE_ACCOUNT_ID || secrets.CF_ACCOUNT_ID }}
         run: |
           set -euo pipefail
           test -n "$CF_TOKEN" || { echo "Missing Cloudflare API token secret. Expected CLOUDFLARE_API_TOKEN or CF_API_TOKEN."; exit 1; }
@@ -92,8 +111,8 @@ jobs:
       - name: Deploy to Cloudflare Workers
         uses: cloudflare/wrangler-action@v3
         with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN || secrets.CF_API_TOKEN }}
-          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID || secrets.CF_ACCOUNT_ID }}
+          apiToken: \${{ secrets.CLOUDFLARE_API_TOKEN || secrets.CF_API_TOKEN }}
+          accountId: \${{ secrets.CLOUDFLARE_ACCOUNT_ID || secrets.CF_ACCOUNT_ID }}
           wranglerVersion: "4"
           command: deploy
       - name: Verify deployed ShulePro and Center reporter
@@ -106,7 +125,7 @@ jobs:
               echo "ShulePro deployment and Center reporter verified."
               exit 0
             fi
-            echo "Waiting for deployed Worker to publish the reporter ($attempt/12)"
+            echo "Waiting for deployed Worker to publish the Center reporter ($attempt/12)"
             sleep 10
           done
           echo "Deployment completed but live reporter verification failed."
