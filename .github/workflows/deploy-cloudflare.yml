@@ -1,8 +1,14 @@
 name: Deploy ShulePro to Cloudflare Workers
 
 on:
-  push:
+  pull_request:
     branches: [main]
+  workflow_dispatch:
+    inputs:
+      confirm_production:
+        description: "Type DEPLOY to approve this production deployment"
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -32,18 +38,35 @@ jobs:
           node --check feedback-center.js
           node --check pwa-install.js
           node --check sw.js
+      - name: Verify production deployment is manual-only and gated
+        shell: bash
+        run: |
+          DEPLOY_FILE=.github/workflows/deploy-cloudflare.yml
+          grep -q '^  workflow_dispatch:' "$DEPLOY_FILE"
+          ! grep -q '^  push:' "$DEPLOY_FILE"
+          grep -q 'confirm_production:' "$DEPLOY_FILE"
+          grep -q "inputs.confirm_production == 'DEPLOY'" "$DEPLOY_FILE"
+          grep -q 'environment: production' "$DEPLOY_FILE"
 
   deploy:
+    if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.confirm_production == 'DEPLOY' }}
     needs: validate
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    environment: production
     steps:
-      - name: Checkout source
+      - name: Checkout approved commit
         uses: actions/checkout@v4
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: "22"
+      - name: Require explicit production approval
+        env:
+          CONFIRM_PRODUCTION: ${{ inputs.confirm_production }}
+        shell: bash
+        run: |
+          test "$CONFIRM_PRODUCTION" = "DEPLOY" || { echo "::error::Type DEPLOY to authorize this production deployment."; exit 1; }
       - name: Prepare the complete static application
         run: |
           set -euo pipefail
