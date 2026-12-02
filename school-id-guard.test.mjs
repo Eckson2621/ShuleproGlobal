@@ -25,3 +25,40 @@ test("school data queries stop when there is no valid school context", () => {
   assert.match(html, /async function buildReport\(\)\{\s*if\(!isValidSchoolId\(currentSchoolId\)\)return;/);
   assert.match(modules, /function count\(table\)\{if\(typeof isValidSchoolId!=='function'\|\|!isValidSchoolId\(currentSchoolId\)\)return Promise\.resolve\('—'\)/);
 });
+
+
+test("unsupported teacher, parent and student roles fail closed until assignment filters exist", () => {
+  assert.match(html, /if\(!ROLE_DASHBOARDS\[currentRole\]\)/);
+  assert.match(html, /Role hii bado haijakamilishwa kwa usalama/);
+  assert.doesNotMatch(html, /teacher:\s*\{title:'Teacher Dashboard'/);
+  assert.doesNotMatch(html, /parent:\s*\{title:'Parent Portal'/);
+  assert.doesNotMatch(html, /student:\s*\{title:'Student Portal'/);
+});
+
+test("multi-school membership is not silently resolved to an arbitrary school", () => {
+  assert.match(html, /if\(members\.length!==1\)/);
+  assert.match(html, /swichi salama ya kubadilisha shule/);
+});
+
+test("privileged actions enforce role checks in their handlers, not only by hiding buttons", () => {
+  assert.match(html, /async function addStudent\(\)\{\s*if\(currentRole!=='owner'\)/);
+  assert.match(html, /function editStudent\(id\)\{\s*if\(currentRole!=='owner'\)return/);
+  assert.match(html, /async function deleteStudent\(id\)\{\s*if\(currentRole!=='owner'\)/);
+  assert.match(html, /async function addMark\(\)\{\s*if\(!\['owner','headmaster','academic_master'\]\.includes\(currentRole\)\)/);
+  assert.match(html, /async function saveAttendance\(\)\{\s*if\(!\['owner','headmaster','academic_master'\]\.includes\(currentRole\)\)/);
+  assert.match(html, /async function addTimetable\(\)\{\s*if\(!\['owner','headmaster','academic_master'\]\.includes\(currentRole\)\)/);
+  assert.match(html, /async function submitPayment\(\)\{\s*if\(currentRole!=='owner'\)/);
+  assert.match(html, /async function exportBackup\(\)\{\s*if\(currentRole!=='owner'\)/);
+  assert.match(html, /async function importBackup\(event\)\{\s*if\(currentRole!=='owner'\)/);
+  assert.match(html, /function showTab\(id,node\)\{\s*const cfg=ROLE_DASHBOARDS\[currentRole\];if\(!cfg\|\|!cfg\.tabs\.includes\(id\)\)return/);
+});
+
+test("the complete application inline JavaScript parses", () => {
+  const marker = html.indexOf("function isValidSchoolId(value){");
+  assert.ok(marker >= 0, "application script marker must exist");
+  const scriptOpen = html.lastIndexOf("<script", marker);
+  const scriptTagEnd = html.indexOf(">", scriptOpen);
+  const scriptClose = html.indexOf("</script>", scriptTagEnd);
+  assert.ok(scriptOpen >= 0 && scriptTagEnd > scriptOpen && scriptClose > scriptTagEnd);
+  assert.doesNotThrow(() => new vm.Script(html.slice(scriptTagEnd + 1, scriptClose)));
+});
