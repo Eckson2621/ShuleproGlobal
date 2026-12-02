@@ -352,9 +352,15 @@ async function startApp(user){
  const {data:members,error}=await db.from('school_memberships').select('school_id,role').eq('user_id',user.id);
  if(error)throw error;
  if(!members||!members.length){el('auth').classList.remove('hidden');el('app').classList.add('hidden');message('loginMsg','Akaunti haina uanachama wa shule. Hakikisha usajili wa shule umekamilika.','err');return}
- const membership=members.slice().sort((a,b)=>(a.role==='owner'?-1:0)-(b.role==='owner'?-1:0))[0];
+ if(members.length!==1){el('auth').classList.remove('hidden');el('app').classList.add('hidden');el('logoutBtn').classList.add('hidden');message('loginMsg','Akaunti hii ina uanachama wa shule zaidi ya moja. Chagua shule kupitia utaratibu wa msaada wa Super Admin; mfumo huu bado hauna swichi salama ya kubadilisha shule.','err');return;}
+ const membership=members[0];
  if(!isValidSchoolId(membership.school_id)){el('auth').classList.remove('hidden');el('app').classList.add('hidden');message('loginMsg','Uanachama wa shule hauna School ID halali. Ingia tena au wasiliana na Super Admin.','err');return;}
  currentSchoolId=membership.school_id;currentRole=membership.role||'teacher';
+ if(!ROLE_DASHBOARDS[currentRole]){
+  await db.auth.signOut();currentUser=null;currentSchoolId=null;currentSchool=null;
+  el('auth').classList.remove('hidden');el('app').classList.add('hidden');el('logoutBtn').classList.add('hidden');
+  message('loginMsg','Role hii bado haijakamilishwa kwa usalama. Teacher, Parent na Student hawatafunguliwa mpaka uhusishaji wa madarasa/watoto na sera za RLS zithibitishwe. Wasiliana na School Owner.','err');return;
+ }
  applyRoleDashboard(currentRole);
  const {data:school,error:schoolError}=await db.from('schools').select('*').eq('id',currentSchoolId).single();
  if(schoolError||!school||school.is_active===false){el('auth').classList.remove('hidden');el('app').classList.add('hidden');message('loginMsg','Akaunti ya shule haipatikani au imesimamishwa na Super Admin. Wasiliana na msimamizi wa ShuleProGlobal.','err');return;}currentSchool=school;
@@ -428,11 +434,8 @@ const ROLE_DASHBOARDS={
  owner:{title:'School Owner Dashboard',description:'School ownership, student records, academic operations, staff oversight, student fees, subscriptions and reports.',tabs:['wanafunzi','alama','mahudhurio','ratiba','finance','ada','report','backup'],canEditStudents:true,canManageResults:true,canManageAttendance:true,canManageTimetable:true,canManageFees:true},
  headmaster:{title:'Headmaster Dashboard',description:'School operations and academic leadership. Student master records and subscriptions remain with the Owner.',tabs:['wanafunzi','alama','mahudhurio','ratiba','report'],canManageResults:true,canManageAttendance:true,canManageTimetable:true},
  academic_master:{title:'Academic Master Dashboard',description:'Academic workspace for results, attendance, timetable and teaching staff. Student master records remain with the Owner.',tabs:['wanafunzi','alama','mahudhurio','ratiba','report'],canManageResults:true,canManageAttendance:true,canManageTimetable:true},
- teacher:{title:'Teacher Dashboard',description:'Assigned classes and subjects only. View student records and published results; record attendance only for classes assigned to you.',tabs:['wanafunzi','alama','mahudhurio','ratiba'],canManageAttendance:true},
  accountant:{title:'Accountant Dashboard',description:'Student fee records and payment status only. School subscriptions, staff and academic records are not part of this role.',tabs:['finance'],canManageFees:true},
  discipline_master:{title:'Discipline Master Dashboard',description:'Read-only access to active student directory. Discipline case recording and follow-up tools are not yet available in this release.',tabs:['wanafunzi']},
- parent:{title:'Parent Portal',description:'View only children linked to your account: student details, published results, attendance, timetable and fee records.',tabs:['wanafunzi','alama','mahudhurio','ratiba','finance'],readOnly:true},
- student:{title:'Student Portal',description:'View only your own profile, published results, attendance, class timetable and fee records.',tabs:['wanafunzi','alama','mahudhurio','ratiba','finance'],readOnly:true}
 };
 function applyRoleDashboard(role){
  const cfg=ROLE_DASHBOARDS[role],note=el('roleDescription');
@@ -465,6 +468,7 @@ async function loadRoleData(){
  await Promise.all(tasks);
 }
 function showTab(id,node){
+ const cfg=ROLE_DASHBOARDS[currentRole];if(!cfg||!cfg.tabs.includes(id))return;
  document.querySelectorAll('.pane').forEach(x=>x.classList.remove('active'));
  document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
  el(id).classList.add('active');if(node)node.classList.add('active');
@@ -480,6 +484,7 @@ function resetStudentForm(){
 }
 function cancelStudentEdit(){resetStudentForm();message('stuMsg','Uhariri umeghairiwa.','info')}
 async function addStudent(){
+ if(currentRole!=='owner'){message('stuMsg','Ni School Owner pekee anayeruhusiwa kuongeza au kubadilisha taarifa kuu za wanafunzi.','err');return;}
  const name=el('stuName').value.trim(),cls=el('stuClass').value.trim();
  const admission=el('stuAdmission').value.trim(),gender=el('stuGender').value;
  if(!name||!cls){message('stuMsg','Jaza jina kamili na darasa.','err');return}
@@ -503,6 +508,7 @@ function renderStudentsTable(){
  el('studentsTable').querySelectorAll('[data-student-delete]').forEach(b=>b.onclick=()=>deleteStudent(b.dataset.studentDelete));
 }
 function editStudent(id){
+ if(currentRole!=='owner')return;
  const s=studentsCache.find(x=>x.id===id);if(!s)return;
  editingStudentId=s.id;el('stuName').value=s.full_name||'';el('stuClass').value=s.class_name||'';
  el('stuAdmission').value=s.admission_number||'';el('stuGender').value=s.gender||'';
@@ -511,6 +517,7 @@ function editStudent(id){
  el('stuName').scrollIntoView({behavior:'smooth',block:'center'});
 }
 async function deleteStudent(id){
+ if(currentRole!=='owner'){message('stuMsg','Ni School Owner pekee anayeruhusiwa kufuta mwanafunzi.','err');return;}
  const s=studentsCache.find(x=>x.id===id);if(!s)return;
  if(!confirm('Una uhakika unataka kufuta '+s.full_name+'? Ikiwa mwanafunzi ana alama, ada au mahudhurio, database inaweza kuzuia ufutaji ili kulinda historia yake.'))return;
  const {error,count}=await db.from('students').delete({count:'exact'}).eq('id',id).eq('school_id',currentSchoolId);
@@ -529,6 +536,7 @@ async function loadStudents(){
 }
 function gradeFromScore(score){return score>=75?'A':score>=65?'B':score>=45?'C':score>=30?'D':'F';}
 async function addMark(){
+ if(!['owner','headmaster','academic_master'].includes(currentRole)){message('markMsg','Huna ruhusa ya kuingiza matokeo.','err');return;}
  const student_id=el('markStudent').value,subject=el('markSubject').value.trim(),exam_name=el('markExam').value.trim()||'Assessment',score=Number(el('markScore').value);
  if(!student_id||!subject||!Number.isFinite(score)||score<0||score>100){message('markMsg','Chagua mwanafunzi, mtihani, somo na alama 0 hadi 100.','err');return}
  const grade=gradeFromScore(score);
@@ -549,6 +557,7 @@ async function loadMarks(){
 }
 function localToday(){return new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10)}
 async function saveAttendance(){
+ if(!['owner','headmaster','academic_master'].includes(currentRole)){message('attMsg','Uingizaji wa mahudhurio kwa role hii bado umezuiwa mpaka assignment za madarasa zithibitishwe.','err');return;}
  let attendanceTeacherId=null;
  if(currentRole==='teacher'){
   const teacherRes=await db.from('teachers').select('id').eq('school_id',currentSchoolId).eq('auth_user_id',currentUser.id).maybeSingle();
@@ -577,6 +586,7 @@ async function loadAttendance(){
  el('attTable').innerHTML='<tr><th>Tarehe</th><th>Mwanafunzi</th><th>Hali</th></tr>'+(historyRes.data||[]).map(a=>`<tr><td>${esc(a.attend_date||'')}</td><td>${esc(a.students?.full_name||a.student_id)}</td><td>${esc(a.status||'')}</td></tr>`).join('');
 }
 async function addTimetable(){
+ if(!['owner','headmaster','academic_master'].includes(currentRole)){message('ttMsg','Huna ruhusa ya kubadilisha ratiba.','err');return;}
  const day=el('ttDay').value,time_slot=el('ttTime').value.trim(),subject=el('ttSubject').value.trim(),class_name=el('ttClass').value.trim();
  if(!['Mon','Tue','Wed','Thu','Fri','Sat'].includes(day)||!time_slot||!subject||!class_name){message('ttMsg','Chagua siku sahihi na jaza muda, somo na darasa.','err');return}
  const {error}=await db.from('timetable').insert({school_id:currentSchoolId,day_of_week:day,period_time:time_slot,subject,class_name});
@@ -629,6 +639,7 @@ async function loadFees(){
 }
 function updatePaymentAmount(){const opt=el('paymentPrice')?.selectedOptions?.[0];if(el('paymentAmount'))el('paymentAmount').value=opt?opt.dataset.amount+' '+opt.dataset.currency:''}
 async function submitPayment(){
+ if(currentRole!=='owner'){message('paymentMsg','School Owner pekee ndiye anayeruhusiwa kuwasilisha malipo ya subscription ya shule.','err');return;}
  const priceId=el('paymentPrice').value,tx=el('paymentTx').value.trim(),method=el('paymentMethod').value,opt=el('paymentPrice').selectedOptions[0];
  if(!priceId||!tx){message('paymentMsg','Chagua mpango na weka TxID/reference ya malipo.','err');return}
  const {error}=await db.from('payments').insert({school_id:currentSchoolId,amount:Number(opt.dataset.amount),currency:opt.dataset.currency,transaction_id:tx,provider:method,payment_method:method,status:'pending',metadata:{price_id:priceId}});
@@ -665,6 +676,7 @@ async function buildReport(){
  el('reportArea').innerHTML='<div class="card"><h2>'+esc(currentSchool?.school_name||'')+'</h2><h3>'+esc(t.title)+'</h3><p>'+esc(t.schoolCode)+': '+esc(currentSchool?.school_code||'')+'</p><p>'+esc(t.date)+': '+esc(date)+'</p><p>Students: '+(studentsRes.data||[]).length+' · Result entries: '+(resultsRes.data||[]).length+'</p></div>'+(cards||'<div class="msg info">Hakuna wanafunzi wa kuonyesha kwenye ripoti.</div>');
 }
 async function exportBackup(){
+ if(currentRole!=='owner'){message('backupMsg','School Owner pekee ndiye anayeruhusiwa kutoa backup kamili ya shule.','err');return;}
  try{
   const names=['students','teachers','classes','marks','results','attendance','fees','student_fee_payments','timetable','school_module_records','settings'];
   const backup={format:'ShuleProBackupV2',school_id:currentSchoolId,exported_at:new Date().toISOString(),tables:{}};
@@ -674,6 +686,7 @@ async function exportBackup(){
  }catch(e){message('backupMsg','Backup haijakamilika: '+e.message,'err')}
 }
 async function importBackup(event){
+ if(currentRole!=='owner'){message('backupMsg','School Owner pekee ndiye anayeruhusiwa kurejesha backup ya shule.','err');if(event?.target)event.target.value='';return;}
  const file=event.target.files?.[0];if(!file)return;
  try{
   const parsed=JSON.parse(await file.text());
