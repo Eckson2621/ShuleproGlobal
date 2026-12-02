@@ -121,9 +121,11 @@ $('spSearch').addEventListener('input',function(e){filterNav(e.target.value);});
 }
 function renderNav(){
 var nav=$('spSideNav');if(!nav)return;
-var html='<button class="sp-nav-btn active" data-home="1"><span class="sp-ico">🏠</span>Overview</button><div class="sp-nav-label">Core modules</div>';
-legacy.forEach(function(m){html+='<button class="sp-nav-btn" data-legacy="'+m.id+'"><span class="sp-ico">'+m.icon+'</span>'+m.name+'</button>';});
-groups.forEach(function(g){html+='<div class="sp-nav-label">'+g.icon+' '+g.name+'</div>';g.items.forEach(function(m){html+='<button class="sp-nav-btn" data-module="'+m[0]+'"><span class="sp-ico">•</span>'+m[1]+'</button>';});});
+var roleConfig=typeof ROLE_DASHBOARDS==='object'&&ROLE_DASHBOARDS?ROLE_DASHBOARDS[currentRole]:null;
+var html='<button class="sp-nav-btn active" data-home="1"><span class="sp-ico">🏠</span>Overview</button>';
+var allowedLegacy=roleConfig&&Array.isArray(roleConfig.tabs)?legacy.filter(function(m){return roleConfig.tabs.includes(m.id);}):[];
+if(allowedLegacy.length){html+='<div class="sp-nav-label">Core modules</div>';allowedLegacy.forEach(function(m){html+='<button class="sp-nav-btn" data-legacy="'+m.id+'"><span class="sp-ico">'+m.icon+'</span>'+m.name+'</button>';});}
+groups.forEach(function(g){var visible=g.items.filter(function(m){return moduleAllowedForRole(m[0]);});if(!visible.length)return;html+='<div class="sp-nav-label">'+g.icon+' '+g.name+'</div>';visible.forEach(function(m){html+='<button class="sp-nav-btn" data-module="'+m[0]+'"><span class="sp-ico">•</span>'+m[1]+'</button>';});});
 nav.innerHTML=html;
 nav.querySelector('[data-home]').onclick=function(){setActive(this);renderHome();};
 nav.querySelectorAll('[data-legacy]').forEach(function(b){b.onclick=function(){openLegacy(b.dataset.legacy,b);};});
