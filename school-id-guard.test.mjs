@@ -92,3 +92,11 @@ test("legacy workspace navigation checks role permission before changing visible
   assert.ok(fn.indexOf("roleConfig.tabs.includes(id)") < fn.indexOf("setActive("));
   assert.match(modules, /legacy\.filter\(function\(m\)\{var cfg=typeof ROLE_DASHBOARDS/);
 });
+
+
+test("discipline master can access only welfare and attendance follow-up workspaces", () => {
+  const modules = readFileSync(new URL("./modules.js", import.meta.url), "utf8");
+  assert.match(modules, /discipline_master:\['students','attendance'\]/);
+  assert.match(modules, /role==='discipline_master'&&key!=='student_welfare'&&key!=='attendance_alerts'/);
+  assert.match(modules, /if\(!allowed\[role\]\.includes\(group\)\)return false/);
+});
