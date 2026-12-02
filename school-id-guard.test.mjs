@@ -71,3 +71,13 @@ test("teacher attendance writes are limited to assigned class-teacher classes", 
   assert.match(html, /studentsQuery\.in\('class_id',teacherClassIds\)/);
   assert.match(html, /attendanceTeacherId=ctx\.teacherId/);
 });
+
+test("department workspaces are filtered by role and accountant student lookup stays blocked", () => {
+  const modules = readFileSync(new URL("./modules.js", import.meta.url), "utf8");
+  assert.match(modules, /function moduleAllowedForRole\(key\)/);
+  assert.match(modules, /if\(role==='owner'\)return true/);
+  assert.match(modules, /accountant:\['finance'\]/);
+  assert.match(modules, /role==='accountant'&&key==='student_fees'/);
+  assert.match(modules, /function renderGroup\(id\)[\s\S]*?moduleAllowedForRole\(m\[0\]\)/);
+  assert.match(modules, /function openModule\(key,button\)[\s\S]*?if\(!moduleAllowedForRole\(key\)\)/);
+});
