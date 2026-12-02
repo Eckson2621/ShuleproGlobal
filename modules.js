@@ -202,7 +202,7 @@ if(!$('spPage'))return;
 var html='<div class="sp-hero"><div class="sp-eyebrow" style="color:#d5e2ff">WELCOME TO YOUR SCHOOL</div><h2>'+esc(currentSchool&&currentSchool.school_name||'School Dashboard')+'</h2><p>Manage learners, staff, academic performance, finance and daily operations from one secure workspace. Each school account is isolated by Supabase Row Level Security.</p></div><div class="sp-kpis">';
 [['🎓','Students',nums[0]],['👩‍🏫','Teachers',nums[1]],['🏫','Classes',nums[2]],['🗂️','Workspace records',nums[3]]].forEach(function(k){html+='<div class="sp-kpi"><div class="sp-kpi-icon">'+k[0]+'</div><div class="sp-kpi-label">'+k[1]+'</div><div class="sp-kpi-value">'+k[2]+'</div></div>';});
 html+='</div><div class="sp-section-head"><div><h3>Quick access</h3><p>Open a core ShulePro module.</p></div></div><div class="sp-card-grid">';
-legacy.forEach(function(m){html+='<button class="sp-module-card" data-quick="'+m.id+'"><span class="sp-card-icon" style="background:#edf3ff">'+m.icon+'</span><strong>'+m.name+'</strong><small>'+m.desc+'</small><span class="sp-chip">Open module →</span></button>';});
+legacy.filter(function(m){var cfg=typeof ROLE_DASHBOARDS!=='undefined'&&ROLE_DASHBOARDS[currentRole];return !!cfg&&cfg.tabs.includes(m.id);}).forEach(function(m){html+='<button class="sp-module-card" data-quick="'+m.id+'"><span class="sp-card-icon" style="background:#edf3ff">'+m.icon+'</span><strong>'+m.name+'</strong><small>'+m.desc+'</small><span class="sp-chip">Open module →</span></button>';});
 html+='</div><div class="sp-section-head"><div><h3>All school departments</h3><p>Structured workspaces for the full ShuleProGlobal vision.</p></div></div><div class="sp-card-grid">';
 groups.filter(function(g){return g.items.some(function(m){return moduleAllowedForRole(m[0]);});}).forEach(function(g){html+='<button class="sp-module-card" data-group="'+g.id+'"><span class="sp-card-icon" style="background:#edf3ff">'+g.icon+'</span><strong>'+g.name+'</strong><small>'+g.items.length+' workspaces · '+g.items.slice(0,2).map(function(x){return x[1];}).join(', ')+'...</small><span class="sp-chip">Explore department →</span></button>';});
 html+='</div><div id="spJourney"></div><div class="sp-connection"><strong>🔌 Paid services and external connections</strong><p class="sp-muted">DPO/card settlement, SMS delivery, AI API, custom domain and premium storage are connection-ready placeholders. No paid service is activated or charged from this workspace.</p></div>';
@@ -220,6 +220,11 @@ $('spPage').innerHTML=html+'</div>';$('spBackHome').onclick=renderHome;
 $('spPage').querySelectorAll('[data-open]').forEach(function(b){b.onclick=function(){openModule(b.dataset.open);};});
 }
 function openLegacy(id,button){
+var roleConfig=typeof ROLE_DASHBOARDS!=='undefined'&&ROLE_DASHBOARDS[currentRole];
+if(!roleConfig||!roleConfig.tabs.includes(id)){
+var denied=$('spPage');if(denied)denied.innerHTML='<div class="sp-notice error">Huna ruhusa ya kufungua sehemu hii kwa role yako.</div>';
+return;
+}
 setActive(button||document.querySelector('[data-legacy="'+id+'"]'));$('spGlobalHub').classList.add('hidden');
 var nav=document.querySelector('.tabs');if(nav)nav.classList.remove('hidden');document.querySelectorAll('.pane').forEach(function(p){p.classList.add('hidden');});
 var pane=$(id);if(pane)pane.classList.remove('hidden');if(typeof showTab==='function'){var tab=document.querySelector('.tab[data-tab="'+id+'"]');if(tab)showTab(id,tab);}
