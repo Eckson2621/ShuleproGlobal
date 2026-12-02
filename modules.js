@@ -186,7 +186,7 @@ headmaster:['school','students','staff','academic','attendance','communications'
 academic_master:['students','staff','academic','attendance','library'],
 teacher:['academic','attendance'],
 accountant:['finance'],
-discipline_master:['students','attendance'],
+discipline_master:[],
 parent:[],
 student:[]
 };
@@ -206,7 +206,7 @@ var html='<div class="sp-hero"><div class="sp-eyebrow" style="color:#d5e2ff">WEL
 html+='</div><div class="sp-section-head"><div><h3>Quick access</h3><p>Open a core ShulePro module.</p></div></div><div class="sp-card-grid">';
 legacy.filter(function(m){var cfg=typeof ROLE_DASHBOARDS!=='undefined'&&ROLE_DASHBOARDS[currentRole];return !!cfg&&cfg.tabs.includes(m.id);}).forEach(function(m){html+='<button class="sp-module-card" data-quick="'+m.id+'"><span class="sp-card-icon" style="background:#edf3ff">'+m.icon+'</span><strong>'+m.name+'</strong><small>'+m.desc+'</small><span class="sp-chip">Open module →</span></button>';});
 html+='</div><div class="sp-section-head"><div><h3>All school departments</h3><p>Structured workspaces for the full ShuleProGlobal vision.</p></div></div><div class="sp-card-grid">';
-groups.filter(function(g){return g.items.some(function(m){return moduleAllowedForRole(m[0]);});}).forEach(function(g){html+='<button class="sp-module-card" data-group="'+g.id+'"><span class="sp-card-icon" style="background:#edf3ff">'+g.icon+'</span><strong>'+g.name+'</strong><small>'+g.items.length+' workspaces · '+g.items.slice(0,2).map(function(x){return x[1];}).join(', ')+'...</small><span class="sp-chip">Explore department →</span></button>';});
+groups.filter(function(g){return g.items.some(function(m){return moduleAllowedForRole(m[0]);});}).forEach(function(g){var visible=g.items.filter(function(m){return moduleAllowedForRole(m[0]);});html+='<button class="sp-module-card" data-group="'+g.id+'"><span class="sp-card-icon" style="background:#edf3ff">'+g.icon+'</span><strong>'+g.name+'</strong><small>'+visible.length+' workspaces · '+visible.slice(0,2).map(function(x){return x[1];}).join(', ')+'...</small><span class="sp-chip">Explore department →</span></button>';});
 html+='</div><div id="spJourney"></div><div class="sp-connection"><strong>🔌 Paid services and external connections</strong><p class="sp-muted">DPO/card settlement, SMS delivery, AI API, custom domain and premium storage are connection-ready placeholders. No paid service is activated or charged from this workspace.</p></div>';
 $('spPage').innerHTML=html;
 renderJourney();
