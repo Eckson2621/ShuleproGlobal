@@ -47,7 +47,7 @@ test("privileged actions enforce role checks in their handlers, not only by hidi
   assert.match(html, /function editStudent\(id\)\{\s*if\(currentRole!=='owner'\)return/);
   assert.match(html, /async function deleteStudent\(id\)\{\s*if\(currentRole!=='owner'\)/);
   assert.match(html, /async function addMark\(\)\{\s*if\(!\['owner','headmaster','academic_master'\]\.includes\(currentRole\)\)/);
-  assert.match(html, /async function saveAttendance\(\)\{\s*if\(!\['owner','headmaster','academic_master'\]\.includes\(currentRole\)\)/);
+  assert.match(html, /async function saveAttendance\(\)\{\s*if\(!\['owner','headmaster','academic_master','teacher'\]\.includes\(currentRole\)\)/);
   assert.match(html, /async function submitPayment\(\)\{\s*if\(currentRole!=='owner'\)/);
   assert.match(html, /async function exportBackup\(\)\{\s*if\(currentRole!=='owner'\)/);
   assert.match(html, /async function importBackup\(event\)\{\s*if\(currentRole!=='owner'\)/);
