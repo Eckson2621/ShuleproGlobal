@@ -4,10 +4,12 @@ The application is a static HTML/JavaScript PWA. The Cloudflare Workers Static A
 
 ## Safety
 
-- The deployment workflow is manual (`workflow_dispatch)); pushing code does not deploy to production.
-- It targets the existing Worker name `shuleproglobal1`, matching the current `shuleproglobal1.eckson.workers.dev` hostname.
+- Production deployment is manual (`workflow_dispatch`); pushing code does not authorize a production release.
+- The deploy job runs only from `main` after the operator enters the exact confirmation `DEPLOY`.
+- It targets the existing Worker name `shuleproglobal1`, matching `https://shuleproglobal1.eckson.workers.dev`.
 - It does not run database migrations, change Supabase settings, or write to school records.
 - The workflow copies the app shell, module bundle, PWA files, icons, and hosting headers together. It does not publish the repository root.
+- GitHub Pages is not an approved production host. This workflow cannot disable the repository's Pages setting.
 
 ## One-time GitHub configuration
 
@@ -18,8 +20,12 @@ In the GitHub repository, open **Settings → Secrets and variables → Actions*
 
 Do not put either value in source code or commit them.
 
-## Deploy
+## Disable the legacy GitHub Pages host
 
-After the secrets are configured, open **Actions → Deploy ShulePro to Cloudflare Workers → Run workflow** and run it from the intended branch. Check the workflow result, then verify the existing production hostname and test school registration/login, module loading, PWA install, and a hard refresh.
+A repository commit cannot change the GitHub Pages hosting setting. In GitHub open **Settings → Pages** and disable Pages publishing / change the source to **GitHub Actions** only if it is not configured to publish this site. Confirm that no Pages deployment workflow remains enabled. Do not delete Cloudflare Worker resources.
 
-The workflow is deliberately manual so that the first deployment can be supervised. GitHub Pages and any other existing hosting are left untouched.
+## Deploy to Cloudflare
+
+After the secrets are configured, open **Actions → Deploy ShulePro to Cloudflare Workers → Run workflow**, select `main`, and enter `DEPLOY` to authorize. Check the workflow result, then verify the existing production hostname and test school registration/login, module loading, PWA install, and a hard refresh.
+
+A green GitHub Pages deployment is not evidence that Cloudflare was updated. Only the Cloudflare deployment workflow and live Worker verification establish that.
