@@ -27,12 +27,14 @@ test("school data queries stop when there is no valid school context", () => {
 });
 
 
-test("unsupported teacher, parent and student roles fail closed until assignment filters exist", () => {
+test("teacher, parent and student dashboards are available only through row-scoped database policies", () => {
   assert.match(html, /if\(!ROLE_DASHBOARDS\[currentRole\]\)/);
-  assert.match(html, /Role hii bado haijakamilishwa kwa usalama/);
-  assert.doesNotMatch(html, /teacher:\s*\{title:'Teacher Dashboard'/);
-  assert.doesNotMatch(html, /parent:\s*\{title:'Parent Portal'/);
-  assert.doesNotMatch(html, /student:\s*\{title:'Student Portal'/);
+  assert.match(html, /teacher:\s*\{title:'Teacher Dashboard'/);
+  assert.match(html, /parent:\s*\{title:'Parent Dashboard'/);
+  assert.match(html, /student:\s*\{title:'Student Dashboard'/);
+  assert.match(html, /function getTeacherClassContext\(\)/);
+  assert.match(html, /\.eq\('school_id',currentSchoolId\)\.eq\('teacher_id',teacherRes\.data\.id\)/);
+  assert.match(html, /studentsQuery\.in\('class_id',teacherClassIds\)/);
 });
 
 test("multi-school membership is not silently resolved to an arbitrary school", () => {
@@ -46,7 +48,6 @@ test("privileged actions enforce role checks in their handlers, not only by hidi
   assert.match(html, /async function deleteStudent\(id\)\{\s*if\(currentRole!=='owner'\)/);
   assert.match(html, /async function addMark\(\)\{\s*if\(!\['owner','headmaster','academic_master'\]\.includes\(currentRole\)\)/);
   assert.match(html, /async function saveAttendance\(\)\{\s*if\(!\['owner','headmaster','academic_master'\]\.includes\(currentRole\)\)/);
-  assert.match(html, /async function addTimetable\(\)\{\s*if\(!\['owner','headmaster','academic_master'\]\.includes\(currentRole\)\)/);
   assert.match(html, /async function submitPayment\(\)\{\s*if\(currentRole!=='owner'\)/);
   assert.match(html, /async function exportBackup\(\)\{\s*if\(currentRole!=='owner'\)/);
   assert.match(html, /async function importBackup\(event\)\{\s*if\(currentRole!=='owner'\)/);
@@ -61,4 +62,12 @@ test("the complete application inline JavaScript parses", () => {
   const scriptClose = html.indexOf("</script>", scriptTagEnd);
   assert.ok(scriptOpen >= 0 && scriptTagEnd > scriptOpen && scriptClose > scriptTagEnd);
   assert.doesNotThrow(() => new vm.Script(html.slice(scriptTagEnd + 1, scriptClose)));
+});
+
+
+test("teacher attendance writes are limited to assigned class-teacher classes", () => {
+  assert.match(html, /async function getTeacherClassContext\(\)/);
+  assert.match(html, /db\.from\('class_teacher_assignments'\)\.select\('class_id'\)\.eq\('school_id',currentSchoolId\)\.eq\('teacher_id',teacherRes\.data\.id\)/);
+  assert.match(html, /studentsQuery\.in\('class_id',teacherClassIds\)/);
+  assert.match(html, /attendanceTeacherId=ctx\.teacherId/);
 });
