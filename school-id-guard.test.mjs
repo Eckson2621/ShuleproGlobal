@@ -81,3 +81,14 @@ test("department workspaces are filtered by role and accountant student lookup s
   assert.match(modules, /function renderGroup\(id\)[\s\S]*?moduleAllowedForRole\(m\[0\]\)/);
   assert.match(modules, /function openModule\(key,button\)[\s\S]*?if\(!moduleAllowedForRole\(key\)\)/);
 });
+
+test("legacy workspace navigation checks role permission before changing visible panels", () => {
+  const modules = readFileSync(new URL("./modules.js", import.meta.url), "utf8");
+  const start = modules.indexOf("function openLegacy(id,button){");
+  const end = modules.indexOf("\nfunction findModule", start);
+  assert.ok(start >= 0 && end > start);
+  const fn = modules.slice(start, end);
+  assert.match(fn, /roleConfig\.tabs\.includes\(id\)/);
+  assert.ok(fn.indexOf("roleConfig.tabs.includes(id)") < fn.indexOf("setActive("));
+  assert.match(modules, /legacy\.filter\(function\(m\)\{var cfg=typeof ROLE_DASHBOARDS/);
+});
