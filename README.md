@@ -47,10 +47,11 @@ Full browser-based end-to-end testing of registration, email confirmation, every
 
 ## Security and data
 
-- `school_module_records` has RLS and role-aware read/write policies.
-- Sensitive workspace records have role restrictions.
-- Student fee access is restricted at database-policy level to owner/headmaster/accountant roles and the active `premium_yearly` subscription.
-- School membership helpers deny access to inactive schools.
+- Browser queries include the active `school_id`, but this is not a security boundary. Supabase RLS must independently enforce school membership and role permissions on every table and RPC.
+- The application now fails closed for unsupported `teacher`, `parent` and `student` roles until class/child assignments and row-level filters are implemented and tested. Multi-school accounts are also blocked because a safe school switcher is not implemented.
+- School Owner-only actions (student create/edit/delete, subscription payment submission, full backup export/restore) and academic write actions (marks, attendance and timetable) have explicit client-side role guards. These guards improve UI behavior but do not replace database RLS.
+- Accountant access remains limited in the UI to fee records. Headmaster and Academic Master can manage academic records but cannot change the student master register or subscription.
+- The current code review cannot certify cross-school isolation without inspecting the actual Supabase policies/functions and testing with at least two separate school accounts. No database policy has been changed in this release.
 - Previous Supabase Security Advisor review reported six SECURITY DEFINER function warnings and leaked-password protection disabled. These require a fresh deliberate review and Auth password-protection configuration before launch.
 
 ## Paid integrations not activated
