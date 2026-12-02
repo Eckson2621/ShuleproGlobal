@@ -174,6 +174,27 @@ $('spSetupForm').onsubmit=async function(e){
  await renderJourney();
 };
 }
+function moduleAllowedForRole(key){
+var found=findModule(key);if(!found)return false;
+var role=typeof currentRole==='string'?currentRole:'';
+if(role==='owner')return true;
+var group=found.group.id;
+var allowed={
+headmaster:['school','students','staff','academic','attendance','communications','library'],
+academic_master:['students','staff','academic','attendance','library'],
+teacher:['academic','attendance'],
+accountant:['finance'],
+discipline_master:['students'],
+parent:[],
+student:[]
+};
+if(!Object.prototype.hasOwnProperty.call(allowed,role))return false;
+if(!allowed[role].includes(group))return false;
+if(role==='accountant'&&key==='student_fees')return false;
+if(role==='discipline_master'&&key!=='student_welfare'&&key!=='attendance_alerts')return false;
+if(role==='teacher'&&['lesson_plans','academic_interventions','substitution'].indexOf(key)===-1)return false;
+return true;
+}
 function renderHome(){
 if(!$('spPage'))return;setTitle('School Dashboard','Your school operations, academic activity and administration in one workspace.');
 Promise.all([count('students'),count('teachers'),count('classes'),count('school_module_records')]).then(function(nums){
@@ -183,7 +204,7 @@ var html='<div class="sp-hero"><div class="sp-eyebrow" style="color:#d5e2ff">WEL
 html+='</div><div class="sp-section-head"><div><h3>Quick access</h3><p>Open a core ShulePro module.</p></div></div><div class="sp-card-grid">';
 legacy.forEach(function(m){html+='<button class="sp-module-card" data-quick="'+m.id+'"><span class="sp-card-icon" style="background:#edf3ff">'+m.icon+'</span><strong>'+m.name+'</strong><small>'+m.desc+'</small><span class="sp-chip">Open module →</span></button>';});
 html+='</div><div class="sp-section-head"><div><h3>All school departments</h3><p>Structured workspaces for the full ShuleProGlobal vision.</p></div></div><div class="sp-card-grid">';
-groups.forEach(function(g){html+='<button class="sp-module-card" data-group="'+g.id+'"><span class="sp-card-icon" style="background:#edf3ff">'+g.icon+'</span><strong>'+g.name+'</strong><small>'+g.items.length+' workspaces · '+g.items.slice(0,2).map(function(x){return x[1];}).join(', ')+'...</small><span class="sp-chip">Explore department →</span></button>';});
+groups.filter(function(g){return g.items.some(function(m){return moduleAllowedForRole(m[0]);});}).forEach(function(g){html+='<button class="sp-module-card" data-group="'+g.id+'"><span class="sp-card-icon" style="background:#edf3ff">'+g.icon+'</span><strong>'+g.name+'</strong><small>'+g.items.length+' workspaces · '+g.items.slice(0,2).map(function(x){return x[1];}).join(', ')+'...</small><span class="sp-chip">Explore department →</span></button>';});
 html+='</div><div id="spJourney"></div><div class="sp-connection"><strong>🔌 Paid services and external connections</strong><p class="sp-muted">DPO/card settlement, SMS delivery, AI API, custom domain and premium storage are connection-ready placeholders. No paid service is activated or charged from this workspace.</p></div>';
 $('spPage').innerHTML=html;
 renderJourney();
@@ -192,9 +213,9 @@ $('spPage').querySelectorAll('[data-group]').forEach(function(b){b.onclick=funct
 });
 }
 function renderGroup(id){
-var g=groups.find(function(x){return x.id===id;});if(!g)return;setTitle(g.name,'Select a workspace to open its records and management tools.');
-var html='<button class="sp-back" id="spBackHome">← Back to dashboard</button><div class="sp-hero" style="background:linear-gradient(120deg,#18365f,#2859a8,#6557b8)"><div class="sp-eyebrow" style="color:#d5e2ff">DEPARTMENT</div><h2>'+g.icon+' '+g.name+'</h2><p>'+g.items.length+' workspaces organised for your school.</p></div><div class="sp-card-grid" style="margin-top:13px">';
-g.items.forEach(function(m){html+='<button class="sp-module-card" data-open="'+m[0]+'"><span class="sp-card-icon" style="background:#edf3ff">'+g.icon+'</span><strong>'+m[1]+'</strong><small>'+m[2]+'</small><span class="sp-chip">Open workspace →</span></button>';});
+var g=groups.find(function(x){return x.id===id;});if(!g||!g.items.some(function(m){return moduleAllowedForRole(m[0]);})){if($('spPage'))$('spPage').innerHTML='<div class="sp-notice error">Huna ruhusa ya kufungua idara hii kwa role yako.</div>';return;}setTitle(g.name,'Select a workspace to open its records and management tools.');
+var html='<button class="sp-back" id="spBackHome">← Back to dashboard</button><div class="sp-hero" style="background:linear-gradient(120deg,#18365f,#2859a8,#6557b8)"><div class="sp-eyebrow" style="color:#d5e2ff">DEPARTMENT</div><h2>'+g.icon+' '+g.name+'</h2><p>'+g.items.filter(function(m){return moduleAllowedForRole(m[0]);}).length+' workspaces available for your role.</p></div><div class="sp-card-grid" style="margin-top:13px">';
+g.items.filter(function(m){return moduleAllowedForRole(m[0]);}).forEach(function(m){html+='<button class="sp-module-card" data-open="'+m[0]+'"><span class="sp-card-icon" style="background:#edf3ff">'+g.icon+'</span><strong>'+m[1]+'</strong><small>'+m[2]+'</small><span class="sp-chip">Open workspace →</span></button>';});
 $('spPage').innerHTML=html+'</div>';$('spBackHome').onclick=renderHome;
 $('spPage').querySelectorAll('[data-open]').forEach(function(b){b.onclick=function(){openModule(b.dataset.open);};});
 }
@@ -294,7 +315,7 @@ $('spPage').querySelectorAll('[data-receipt]').forEach(function(b){b.onclick=fun
 }
 
 function openModule(key,button){
-var found=findModule(key);if(!found)return;setActive(button||document.querySelector('[data-module="'+key+'"]'));
+var found=findModule(key);if(!found)return;if(!moduleAllowedForRole(key)){$('spPage').innerHTML='<div class="sp-notice error">Huna ruhusa ya kufungua workspace hii kwa role yako. Wasiliana na School Owner kama unahitaji ruhusa.</div>';return;}setActive(button||document.querySelector('[data-module="'+key+'"]'));
 var m=found.module,fields=m[3];setTitle(m[1],m[2]);if(key==='student_fees'){openStudentFees();return;}if(key==='staff_directory'){openTeachers();return;}if(key==='classes_streams'){openClasses();return;}
 var html='<button class="sp-back" id="spBackGroup">← Back to '+found.group.name+'</button><div class="sp-notice">This workspace stores school-scoped records in the protected ShulePro module workspace. Dedicated approvals, country-specific rules and specialised workflows can be expanded without changing your existing student, marks, attendance, timetable or subscription data.</div><form id="spRecordForm" class="sp-form">';
 fields.forEach(function(f,i){html+='<div class="'+(i===fields.length-1&&fields.length%2?'sp-wide':'')+'"><label>'+esc(f)+'<input name="field'+i+'" placeholder="'+esc(f)+'" '+(/date/i.test(f)?'type="date"':'type="text"')+' '+(i===0?'required':'')+'></label></div>';});
