@@ -184,7 +184,7 @@ headmaster:['school','students','staff','academic','attendance','communications'
 academic_master:['students','staff','academic','attendance','library'],
 teacher:['academic','attendance'],
 accountant:['finance'],
-discipline_master:['students'],
+discipline_master:['students','attendance'],
 parent:[],
 student:[]
 };
