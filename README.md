@@ -54,7 +54,7 @@ Full browser-based end-to-end testing of registration, email confirmation, every
 - School Owner-only actions (student create/edit/delete, subscription payment submission, full backup export/restore) and academic write actions (marks, attendance and timetable) have explicit client-side role guards. These guards improve UI behavior but do not replace database RLS.
 - Accountant access remains limited in the UI to fee records. Headmaster and Academic Master can manage academic records but cannot change the student master register or subscription.
 - Database policy review was read-only. The project currently reports zero school and membership rows, so a live two-school/two-user isolation test has not yet been possible. No database policy or school data has been changed in this release.
-- Previous Supabase Security Advisor review reported six SECURITY DEFINER function warnings and leaked-password protection disabled. These require a fresh deliberate review and Auth password-protection configuration before launch.
+- The latest Security Advisor check reports leaked-password protection disabled. Earlier historical SECURITY DEFINER warnings were not returned by this check; review those functions again before launch and enable leaked-password protection in Supabase Auth.
 
 ## Paid integrations not activated
 
