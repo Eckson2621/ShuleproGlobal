@@ -100,3 +100,15 @@ test("discipline master can access only welfare and attendance follow-up workspa
   assert.match(modules, /role==='discipline_master'&&key!=='student_welfare'&&key!=='attendance_alerts'/);
   assert.match(modules, /if\(!allowed\[role\]\.includes\(group\)\)return false/);
 });
+
+
+test("sidebar navigation renders only legacy tabs and department modules allowed for the signed-in role", () => {
+  const modules = readFileSync(new URL("./modules.js", import.meta.url), "utf8");
+  const start = modules.indexOf("function renderNav(){");
+  const end = modules.indexOf("\nfunction setActive", start);
+  assert.ok(start >= 0 && end > start);
+  const fn = modules.slice(start, end);
+  assert.match(fn, /legacy\.filter\(function\(m\)\{return roleConfig\.tabs\.includes\(m\.id\);\}\)/);
+  assert.match(fn, /g\.items\.filter\(function\(m\)\{return moduleAllowedForRole\(m\[0\]\);\}\)/);
+  assert.match(fn, /if\(!visible\.length\)return/);
+});
