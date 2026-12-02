@@ -112,3 +112,15 @@ test("sidebar navigation renders only legacy tabs and department modules allowed
   assert.match(fn, /g\.items\.filter\(function\(m\)\{return moduleAllowedForRole\(m\[0\]\);\}\)/);
   assert.match(fn, /if\(!visible\.length\)return/);
 });
+
+
+test("discipline master does not receive generic editable workspaces before dedicated read-only-safe tools exist", () => {
+  const modules = readFileSync(new URL("./modules.js", import.meta.url), "utf8");
+  assert.match(modules, /discipline_master:\[\]/);
+  assert.match(modules, /if\(!allowed\[role\]\.includes\(group\)\)return false/);
+});
+test("dashboard department cards report only workspaces visible to the current role", () => {
+  const modules = readFileSync(new URL("./modules.js", import.meta.url), "utf8");
+  assert.match(modules, /var visible=g\.items\.filter\(function\(m\)\{return moduleAllowedForRole\(m\[0\]\);\}\)/);
+  assert.match(modules, /visible\.length/);
+});
