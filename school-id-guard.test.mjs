@@ -94,10 +94,9 @@ test("legacy workspace navigation checks role permission before changing visible
 });
 
 
-test("discipline master can access only welfare and attendance follow-up workspaces", () => {
+test("discipline master has no generic department access until dedicated safe tools exist", () => {
   const modules = readFileSync(new URL("./modules.js", import.meta.url), "utf8");
-  assert.match(modules, /discipline_master:\['students','attendance'\]/);
-  assert.match(modules, /role==='discipline_master'&&key!=='student_welfare'&&key!=='attendance_alerts'/);
+  assert.match(modules, /discipline_master:\[\]/);
   assert.match(modules, /if\(!allowed\[role\]\.includes\(group\)\)return false/);
 });
 
