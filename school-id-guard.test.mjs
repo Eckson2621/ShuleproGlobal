@@ -138,3 +138,8 @@ test("generic workspace updates and deletes are constrained to the active module
   assert.ok(modules.includes(".eq('id',recordId).eq('school_id',currentSchoolId).eq('module_key',key)"));
   assert.ok(modules.includes(".delete().eq('id',b.dataset.delete).eq('school_id',currentSchoolId).eq('module_key',key)"));
 });
+
+test("logout uses local session cleanup and surfaces failures instead of leaving the button hanging", () => {
+  assert.match(html, /async function logout\(\)\{try\{const \{error\}=await db\.auth\.signOut\(\{scope:'local'\}\)/);
+  assert.match(html, /catch\(error\)\{console\.error\('ShulePro local sign-out failed',error\);alert\('Imeshindikana kutoka kwenye akaunti\. Jaribu tena\.'\)\}\}/);
+});
