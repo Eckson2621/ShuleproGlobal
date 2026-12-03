@@ -168,3 +168,15 @@ test("staff invitation and deletion are owner-only even when staff workspace is 
   assert.match(modules, /if\(currentRole!=='owner'\)\{var denied=\$\('spInviteMsg'\);denied\.className='sp-notice error';denied\.textContent='School Owner pekee ndiye anayeruhusiwa kutuma mwaliko au kuongeza akaunti ya staff\.';return;\}/);
   assert.match(modules, /\[data-teacher-delete\][\s\S]{0,180}if\(currentRole!=='owner'\)\{alert\('School Owner pekee ndiye anayeruhusiwa kufuta rekodi za staff\.'\);return;\}/);
 });
+
+test("teacher attendance reads are restricted to students in assigned classes", () => {
+  const start = html.indexOf("async function loadAttendance(){");
+  const end = html.indexOf("\nasync function addTimetable()", start);
+  assert.ok(start >= 0 && end > start, "attendance loader must exist");
+  const fn = html.slice(start, end);
+  assert.match(fn, /if\(!isValidSchoolId\(currentSchoolId\)\)/);
+  assert.match(fn, /attendanceStudentsQuery\.in\('class_id',teacherClassIds\)/);
+  assert.match(fn, /todayQuery\.in\('student_id',studentIds\)/);
+  assert.match(fn, /historyQuery\.in\('student_id',studentIds\)/);
+  assert.ok(fn.indexOf("const studentsRes=await attendanceStudentsQuery") < fn.indexOf("const [todayRes,historyRes]=await Promise.all"));
+});
