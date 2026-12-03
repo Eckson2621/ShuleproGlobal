@@ -154,8 +154,8 @@ test("generic workspace record mutations fail closed for non-owner roles", () =>
 
 
 test("school profile and academic setup changes are owner-only even when staff can view the dashboard", () => {
-  assert.match(modules, /var setupForm=\$\('spSetupForm'\);[\\s\\S]*?if\(currentRole!=='owner'\)\{[\\s\\S]*?setupForm\.querySelectorAll\('input,button'\)\.forEach/);
-  assert.match(modules, /\$\('spSetupForm'\)\.onsubmit=async function\(e\)\{\\s*e\.preventDefault\(\);\\s*if\(currentRole!=='owner'\)/);
+  assert.match(modules, /var setupForm=\$\('spSetupForm'\);[\s\S]*?if\(currentRole!=='owner'\)\{[\s\S]*?setupForm\.querySelectorAll\('input,button'\)\.forEach/);
+  assert.match(modules, /\$\('spSetupForm'\)\.onsubmit=async function\(e\)\{\s*e\.preventDefault\(\);\s*if\(currentRole!=='owner'\)/);
 });
 
 test("staff invitation and deletion are owner-only even when staff workspace is visible", () => {
