@@ -143,3 +143,11 @@ test("logout uses local session cleanup and surfaces failures instead of leaving
   assert.match(html, /async function logout\(\)\{try\{const \{error\}=await db\.auth\.signOut\(\{scope:'local'\}\)/);
   assert.match(html, /catch\(error\)\{console\.error\('ShulePro local sign-out failed',error\);alert\('Imeshindikana kutoka kwenye akaunti\. Jaribu tena\.'\)\}\}/);
 });
+
+
+test("generic workspace record mutations fail closed for non-owner roles", () => {
+  assert.match(modules, /function canManageGenericRecords\(\)\{return currentRole==='owner';\}/);
+  assert.match(modules, /if\(!canManageGenericRecords\(\)\)\{\$\('spRecords'\)\.innerHTML=/);
+  assert.match(modules, /if\(!canManageGenericRecords\(\)\)\{alert\('Ni School Owner pekee anayeruhusiwa kubadilisha rekodi hizi kwa sasa\.'\);return;\}/);
+  assert.match(modules, /if\(!canManageGenericRecords\(\)\)\{alert\('Ni School Owner pekee anayeruhusiwa kufuta rekodi hizi kwa sasa\.'\);return;\}/);
+});
