@@ -246,6 +246,7 @@ if(!rows.length)html+='<div class="sp-notice">No teacher records yet.</div>';htm
 $('spBackStaff').onclick=function(){renderGroup('staff');};
 $('spTeacherForm').onsubmit=async function(e){
  e.preventDefault();
+ if(currentRole!=='owner'){var denied=$('spInviteMsg');denied.className='sp-notice error';denied.textContent='School Owner pekee ndiye anayeruhusiwa kutuma mwaliko au kuongeza akaunti ya staff.';return;}
  var form=e.currentTarget,button=form.querySelector('button[type="submit"]'),fd=new FormData(form);
  var payload={school_id:currentSchoolId,full_name:String(fd.get('full_name')||'').trim(),email:String(fd.get('login_email')||'').trim(),role:String(fd.get('role')||'teacher'),subject:String(fd.get('subject')||'').trim(),phone:String(fd.get('phone')||'').trim()};
  var msg=$('spInviteMsg');button.disabled=true;button.textContent='Sending invitation...';msg.className='sp-notice';msg.textContent='Creating staff account and sending invitation email...';
@@ -259,7 +260,7 @@ $('spTeacherForm').onsubmit=async function(e){
   msg.className='sp-notice error';msg.textContent='Invitation failed: '+(err.message||String(err));
  }finally{button.disabled=false;button.textContent='＋ Send invitation email';}
 };
-$('spPage').querySelectorAll('[data-teacher-delete]').forEach(function(b){b.onclick=async function(){if(!confirm('Delete this teacher record?'))return;var del=await db.from('teachers').delete().eq('id',b.dataset.teacherDelete).eq('school_id',currentSchoolId);if(del.error){alert('Could not delete teacher: '+del.error.message);return;}openTeachers();};});
+$('spPage').querySelectorAll('[data-teacher-delete]').forEach(function(b){b.onclick=async function(){if(currentRole!=='owner'){alert('School Owner pekee ndiye anayeruhusiwa kufuta rekodi za staff.');return;}if(!confirm('Delete this teacher record?'))return;var del=await db.from('teachers').delete().eq('id',b.dataset.teacherDelete).eq('school_id',currentSchoolId);if(del.error){alert('Could not delete teacher: '+del.error.message);return;}openTeachers();};});
 }
 async function openClasses(){
 setTitle('Classes & Streams','Create and manage the classes used by your school.');
