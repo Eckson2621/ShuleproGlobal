@@ -82,6 +82,10 @@ test("department workspaces are filtered by role and accountant student lookup s
   assert.match(modules, /function openModule\(key,button\)[\s\S]*?if\(!moduleAllowedForRole\(key\)\)/);
 });
 
+test("student fee handler itself is owner-only, including direct invocation", () => {
+  assert.match(modules, /async function openStudentFees\(\)\{\s*if\(currentRole!=='owner'\)/);
+});
+
 test("accountant help does not promise unavailable student-fee access", () => {
   assert.match(html, /Student Fees imezimwa kwa muda kwa role ya Accountant/);
   assert.match(html, /mwombe School Owner aangalie au kurekodi ada za mwanafunzi/);
