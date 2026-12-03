@@ -272,6 +272,7 @@ $('spClassForm').onsubmit=async function(e){e.preventDefault();var fd=new FormDa
 $('spPage').querySelectorAll('[data-class-delete]').forEach(function(b){b.onclick=async function(){if(!confirm('Delete this class record?'))return;var del=await db.from('classes').delete().eq('id',b.dataset.classDelete).eq('school_id',currentSchoolId);if(del.error){alert('Could not delete class: '+del.error.message);return;}openClasses();};});
 }
 async function openStudentFees(){
+if(currentRole!=='owner'){$('spPage').innerHTML='<div class="sp-notice error">Student Fees inapatikana kwa School Owner pekee kwa sasa. Accountant atasubiri njia salama ya kutafuta mwanafunzi ithibitishwe.</div>';return;}
 setTitle('Student Fees & Debt Reports','Create fee invoices, record real collections, calculate balances and print receipts.');
 var subResult=await db.from('subscriptions').select('status,price_id,ends_at').eq('school_id',currentSchoolId).order('created_at',{ascending:false}).limit(1).maybeSingle();
 if(subResult.error){$('spPage').innerHTML='<div class="sp-notice">Could not verify your subscription: '+esc(subResult.error.message)+'</div>';return;}
