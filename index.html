@@ -588,6 +588,7 @@ async function saveAttendance(){
  message('attMsg','Mahudhurio ya leo yamehifadhiwa.','ok');await loadAttendance();
 }
 async function loadAttendance(){
+ if(!isValidSchoolId(currentSchoolId)){message('attMsg','Muktadha wa shule haujathibitishwa.','err');return;}
  const today=localToday();
  let teacherClassIds=[];
  if(currentRole==='teacher'){
@@ -597,14 +598,21 @@ async function loadAttendance(){
  }
  let attendanceStudentsQuery=db.from('students').select('id,full_name,class_name').eq('school_id',currentSchoolId).order('full_name');
  if(currentRole==='teacher')attendanceStudentsQuery=attendanceStudentsQuery.in('class_id',teacherClassIds);
- const [studentsRes,todayRes,historyRes]=await Promise.all([
-  attendanceStudentsQuery,
-  db.from('attendance').select('student_id,status').eq('school_id',currentSchoolId).eq('attend_date',today),
-  db.from('attendance').select('*,students(full_name)').eq('school_id',currentSchoolId).order('attend_date',{ascending:false}).limit(100)
- ]);
- const err=studentsRes.error||todayRes.error||historyRes.error;if(err){message('attMsg','Imeshindwa kupakia mahudhurio: '+err.message,'err');return}
+ const studentsRes=await attendanceStudentsQuery;
+ if(studentsRes.error){message('attMsg','Imeshindwa kupakia wanafunzi wa mahudhurio: '+studentsRes.error.message,'err');return;}
+ const students=studentsRes.data||[];
+ const studentIds=students.map(s=>s.id).filter(Boolean);
+ if(!studentIds.length){el('attEntryTable').innerHTML='<tr><td colspan="3">Hakuna wanafunzi wa kuonyesha.</td></tr>';el('attTable').innerHTML='<tr><td colspan="3">Hakuna historia ya mahudhurio.</td></tr>';return;}
+ let todayQuery=db.from('attendance').select('student_id,status').eq('school_id',currentSchoolId).eq('attend_date',today);
+ let historyQuery=db.from('attendance').select('*,students(full_name)').eq('school_id',currentSchoolId).order('attend_date',{ascending:false}).limit(100);
+ if(currentRole==='teacher'){
+  todayQuery=todayQuery.in('student_id',studentIds);
+  historyQuery=historyQuery.in('student_id',studentIds);
+ }
+ const [todayRes,historyRes]=await Promise.all([todayQuery,historyQuery]);
+ const err=todayRes.error||historyRes.error;if(err){message('attMsg','Imeshindwa kupakia mahudhurio: '+err.message,'err');return}
  const current=new Map((todayRes.data||[]).map(x=>[x.student_id,x.status]));
- el('attEntryTable').innerHTML='<tr><th>Mwanafunzi</th><th>Darasa</th><th>Hali</th></tr>'+(studentsRes.data||[]).map(s=>`<tr><td>${esc(s.full_name)}</td><td>${esc(s.class_name||'')}</td><td><select id="attStatus_${esc(s.id)}"><option value="Present" ${(current.get(s.id)||'Present')==='Present'?'selected':''}>Present</option><option value="Absent" ${current.get(s.id)==='Absent'?'selected':''}>Absent</option><option value="Late" ${current.get(s.id)==='Late'?'selected':''}>Late</option></select></td></tr>`).join('');
+ el('attEntryTable').innerHTML='<tr><th>Mwanafunzi</th><th>Darasa</th><th>Hali</th></tr>'+students.map(s=>`<tr><td>${esc(s.full_name)}</td><td>${esc(s.class_name||'')}</td><td><select id="attStatus_${esc(s.id)}"><option value="Present" ${(current.get(s.id)||'Present')==='Present'?'selected':''}>Present</option><option value="Absent" ${current.get(s.id)==='Absent'?'selected':''}>Absent</option><option value="Late" ${current.get(s.id)==='Late'?'selected':''}>Late</option></select></td></tr>`).join('');
  el('attTable').innerHTML='<tr><th>Tarehe</th><th>Mwanafunzi</th><th>Hali</th></tr>'+(historyRes.data||[]).map(a=>`<tr><td>${esc(a.attend_date||'')}</td><td>${esc(a.students?.full_name||a.student_id)}</td><td>${esc(a.status||'')}</td></tr>`).join('');
 }
 async function addTimetable(){
