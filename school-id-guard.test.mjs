@@ -153,6 +153,12 @@ test("generic workspace record mutations fail closed for non-owner roles", () =>
 });
 
 
+test("class management is limited to owner, headmaster and academic master at entry and mutation handlers", () => {
+  assert.match(modules, /async function openClasses\(\)\{\s*if\(!\['owner','headmaster','academic_master'\]\.includes\(currentRole\)\)/);
+  assert.match(modules, /\$\('spClassForm'\)\.onsubmit=async function\(e\)\{e\.preventDefault\(\);if\(!\['owner','headmaster','academic_master'\]\.includes\(currentRole\)\)/);
+  assert.match(modules, /\[data-class-delete\][\s\S]*?b\.onclick=async function\(\)\{if\(!\['owner','headmaster','academic_master'\]\.includes\(currentRole\)\)/);
+});
+
 test("school profile and academic setup changes are owner-only even when staff can view the dashboard", () => {
   assert.match(modules, /var setupForm=\$\('spSetupForm'\);[\s\S]*?if\(currentRole!=='owner'\)\{[\s\S]*?setupForm\.querySelectorAll\('input,button'\)\.forEach/);
   assert.match(modules, /\$\('spSetupForm'\)\.onsubmit=async function\(e\)\{\s*e\.preventDefault\(\);\s*if\(currentRole!=='owner'\)/);
