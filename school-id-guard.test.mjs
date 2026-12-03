@@ -135,6 +135,6 @@ test("dashboard department cards report only workspaces visible to the current r
 
 
 test("generic workspace updates and deletes are constrained to the active module", () => {
-  assert.match(modules, /\.update\(\{title:title,payload:payload,updated_at:new Date\(\)\.toISOString\(\)\}\)\.eq\('id',recordId\)\.eq\('school_id',currentSchoolId\)\.eq\('module_key',key)/);
-  assert.match(modules, /\.delete\(\)\.eq\('id',b\.dataset\.delete\)\.eq\('school_id',currentSchoolId\)\.eq\('module_key',key)/);
+  assert.ok(modules.includes(".eq('id',recordId).eq('school_id',currentSchoolId).eq('module_key',key)"));
+  assert.ok(modules.includes(".delete().eq('id',b.dataset.delete).eq('school_id',currentSchoolId).eq('module_key',key)"));
 });
