@@ -151,3 +151,9 @@ test("generic workspace record mutations fail closed for non-owner roles", () =>
   assert.match(modules, /if\(!canManageGenericRecords\(\)\)\{alert\('Ni School Owner pekee anayeruhusiwa kubadilisha rekodi hizi kwa sasa\.'\);return;\}/);
   assert.match(modules, /if\(!canManageGenericRecords\(\)\)\{alert\('Ni School Owner pekee anayeruhusiwa kufuta rekodi hizi kwa sasa\.'\);return;\}/);
 });
+
+
+test("staff invitation and deletion are owner-only even when staff workspace is visible", () => {
+  assert.match(modules, /if\(currentRole!=='owner'\)\{var denied=\$\('spInviteMsg'\);denied\.className='sp-notice error';denied\.textContent='School Owner pekee ndiye anayeruhusiwa kutuma mwaliko au kuongeza akaunti ya staff\.';return;\}/);
+  assert.match(modules, /\[data-teacher-delete\][\s\S]{0,180}if\(currentRole!=='owner'\)\{alert\('School Owner pekee ndiye anayeruhusiwa kufuta rekodi za staff\.'\);return;\}/);
+});
