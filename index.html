@@ -429,7 +429,7 @@ async function startSchoolTrial(priceId){
   buttons.forEach(b=>b.disabled=false);
  }
 }
-async function logout(){await db.auth.signOut();currentUser=null;currentSchoolId=null;currentSchool=null;location.reload()}
+async function logout(){try{const {error}=await db.auth.signOut({scope:'local'});if(error)throw error;currentUser=null;currentSchoolId=null;currentSchool=null;location.reload()}catch(error){console.error('ShulePro local sign-out failed',error);alert('Imeshindikana kutoka kwenye akaunti. Jaribu tena.')}}
 const ROLE_DASHBOARDS={
  owner:{title:'School Owner Dashboard',description:'School ownership, student records, academic operations, staff oversight, student fees, subscriptions and reports.',tabs:['wanafunzi','alama','mahudhurio','ratiba','finance','ada','report','backup'],canEditStudents:true,canManageResults:true,canManageAttendance:true,canManageTimetable:true,canManageFees:true},
  headmaster:{title:'Headmaster Dashboard',description:'School operations and academic leadership. Student master records and subscriptions remain with the Owner.',tabs:['wanafunzi','alama','mahudhurio','ratiba','report'],canManageResults:true,canManageAttendance:true,canManageTimetable:true},
