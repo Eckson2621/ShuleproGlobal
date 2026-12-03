@@ -82,6 +82,11 @@ test("department workspaces are filtered by role and accountant student lookup s
   assert.match(modules, /function openModule\(key,button\)[\s\S]*?if\(!moduleAllowedForRole\(key\)\)/);
 });
 
+test("accountant help does not promise unavailable student-fee access", () => {
+  assert.match(html, /Student Fees imezimwa kwa muda kwa role ya Accountant/);
+  assert.match(html, /mwombe School Owner aangalie au kurekodi ada za mwanafunzi/);
+});
+
 test("legacy workspace navigation checks role permission before changing visible panels", () => {
   const modules = readFileSync(new URL("./modules.js", import.meta.url), "utf8");
   const start = modules.indexOf("function openLegacy(id,button){");
