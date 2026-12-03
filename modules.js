@@ -270,6 +270,7 @@ $('spTeacherForm').onsubmit=async function(e){
 $('spPage').querySelectorAll('[data-teacher-delete]').forEach(function(b){b.onclick=async function(){if(currentRole!=='owner'){alert('School Owner pekee ndiye anayeruhusiwa kufuta rekodi za staff.');return;}if(!confirm('Delete this teacher record?'))return;var del=await db.from('teachers').delete().eq('id',b.dataset.teacherDelete).eq('school_id',currentSchoolId);if(del.error){alert('Could not delete teacher: '+del.error.message);return;}openTeachers();};});
 }
 async function openClasses(){
+if(!['owner','headmaster','academic_master'].includes(currentRole)){$('spPage').innerHTML='<div class="sp-notice error">Huna ruhusa ya kusimamia madarasa. School Owner, Headmaster au Academic Master pekee ndiye anayeruhusiwa.</div>';return;}
 setTitle('Classes & Streams','Create and manage the classes used by your school.');
 var result=await db.from('classes').select('id,class_name,academic_year,created_at').eq('school_id',currentSchoolId).order('academic_year',{ascending:false});
 if(result.error){$('spPage').innerHTML='<div class="sp-notice">Unable to load classes: '+esc(result.error.message)+'</div>';return;}
@@ -277,8 +278,8 @@ var rows=result.data||[],html='<button class="sp-back" id="spBackClasses">← Ba
 rows.forEach(function(c){html+='<article class="sp-record"><div><strong>'+esc(c.class_name)+'</strong><small>Academic year: '+esc(c.academic_year||'—')+'</small></div><button class="sp-btn danger" data-class-delete="'+c.id+'">Delete</button></article>';});
 if(!rows.length)html+='<div class="sp-notice">No classes created yet.</div>';html+='</div>';$('spPage').innerHTML=html;
 $('spBackClasses').onclick=function(){renderGroup('school');};
-$('spClassForm').onsubmit=async function(e){e.preventDefault();var fd=new FormData(e.currentTarget);var saved=await db.from('classes').insert({school_id:currentSchoolId,class_name:String(fd.get('class_name')).trim(),academic_year:Number(fd.get('academic_year'))||new Date().getFullYear()});if(saved.error){alert('Could not save class: '+saved.error.message);return;}openClasses();};
-$('spPage').querySelectorAll('[data-class-delete]').forEach(function(b){b.onclick=async function(){if(!confirm('Delete this class record?'))return;var del=await db.from('classes').delete().eq('id',b.dataset.classDelete).eq('school_id',currentSchoolId);if(del.error){alert('Could not delete class: '+del.error.message);return;}openClasses();};});
+$('spClassForm').onsubmit=async function(e){e.preventDefault();if(!['owner','headmaster','academic_master'].includes(currentRole)){alert('Huna ruhusa ya kuongeza darasa.');return;}var fd=new FormData(e.currentTarget);var saved=await db.from('classes').insert({school_id:currentSchoolId,class_name:String(fd.get('class_name')).trim(),academic_year:Number(fd.get('academic_year'))||new Date().getFullYear()});if(saved.error){alert('Could not save class: '+saved.error.message);return;}openClasses();};
+$('spPage').querySelectorAll('[data-class-delete]').forEach(function(b){b.onclick=async function(){if(!['owner','headmaster','academic_master'].includes(currentRole)){alert('Huna ruhusa ya kufuta darasa.');return;}if(!confirm('Delete this class record?'))return;var del=await db.from('classes').delete().eq('id',b.dataset.classDelete).eq('school_id',currentSchoolId);if(del.error){alert('Could not delete class: '+del.error.message);return;}openClasses();};});
 }
 async function openStudentFees(){
 if(currentRole!=='owner'){$('spPage').innerHTML='<div class="sp-notice error">Student Fees inapatikana kwa School Owner pekee kwa sasa. Accountant atasubiri njia salama ya kutafuta mwanafunzi ithibitishwe.</div>';return;}
