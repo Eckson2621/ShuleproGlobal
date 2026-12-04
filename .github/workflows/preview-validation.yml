@@ -27,12 +27,14 @@ jobs:
           node --check feedback-center.js
           node --check pwa-install.js
           node --check sw.js
-      - name: Verify production deployment is manual-only and gated
+      - name: Verify automatic production deployment
         shell: bash
         run: |
           DEPLOY_FILE=.github/workflows/deploy-cloudflare.yml
-          grep -q '^  workflow_dispatch:' "$DEPLOY_FILE"
-          ! grep -q '^  push:' "$DEPLOY_FILE"
-          grep -q 'confirm_production:' "$DEPLOY_FILE"
-          grep -q "inputs.confirm_production == 'DEPLOY'" "$DEPLOY_FILE"
-          grep -q 'environment: production' "$DEPLOY_FILE"
+          grep -q '^  push:' "$DEPLOY_FILE"
+          grep -q 'branches: \[main\]' "$DEPLOY_FILE"
+          grep -q 'wrangler@4 deploy' "$DEPLOY_FILE"
+          if grep -Eq 'confirm_production|inputs\.confirm_production|environment: production' "$DEPLOY_FILE"; then
+            echo "Manual production gate must not block automatic deployment."
+            exit 1
+          fi
